@@ -20,5 +20,9 @@ export { HeadAndShouldersStrategyDefinition } from "./HeadAndShoulders/strategy"
 export { headAndShouldersDefaultConfig };
 export { headAndShouldersManifest } from "./HeadAndShoulders/manifest";
 export { headAndShouldersAiAdapter } from "./HeadAndShoulders/adapters/ai";
+export {
+  createHeadAndShouldersRustStrategy,
+  type HeadAndShouldersNativeAddon,
+} from "./HeadAndShoulders/rust";
 
 export default defineStrategyPlugin({ strategyEntries });

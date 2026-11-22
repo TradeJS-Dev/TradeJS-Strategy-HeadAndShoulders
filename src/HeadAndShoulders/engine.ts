@@ -115,7 +115,9 @@ const clampNumber = ({
   return Math.min(max ?? Infinity, Math.max(min, resolved));
 };
 
-const getConfigNumbers = (config: HeadAndShouldersConfig) => ({
+export const getHeadAndShouldersDetectorOptions = (
+  config: HeadAndShouldersConfig,
+) => ({
   pivotLookback: Math.max(
     1,
     Math.floor(Number(config.HEADSHOULDERS_PIVOT_LOOKBACK ?? 3)),
@@ -593,7 +595,7 @@ const buildBreakoutPattern = ({
   prevClose: number | null;
   atr: number | null;
   direction: Direction;
-  options: ReturnType<typeof getConfigNumbers>;
+  options: ReturnType<typeof getHeadAndShouldersDetectorOptions>;
 }): HeadAndShouldersPattern | null => {
   if (state.pivots.length < 5) return null;
   const pivots = state.pivots.slice(-5) as HeadAndShouldersPattern["pivots"];
@@ -854,7 +856,7 @@ const resolvePending = ({
   state: EngineState;
   candle: Candle;
   atr: number | null;
-  options: ReturnType<typeof getConfigNumbers>;
+  options: ReturnType<typeof getHeadAndShouldersDetectorOptions>;
 }): HeadAndShouldersPattern | null => {
   const pending = state.pending;
   if (!pending) return null;
@@ -1026,9 +1028,10 @@ export const createHeadAndShouldersEngine = ({
   initialCandles?: Candle[];
 }): {
   next: (candle: Candle) => HeadAndShouldersRuntimeState;
+  nextPattern: (candle: Candle) => HeadAndShouldersPattern | null;
   getState: () => HeadAndShouldersRuntimeState;
 } => {
-  const options = getConfigNumbers(config);
+  const options = getHeadAndShouldersDetectorOptions(config);
   const state: EngineState = {
     candles: [],
     candleStartIndex: 0,
@@ -1046,8 +1049,8 @@ export const createHeadAndShouldersEngine = ({
     pivots: state.pivots.map((pivot) => ({ ...pivot })),
   });
 
-  const apply = (candle: Candle): HeadAndShouldersRuntimeState => {
-    if (state.lastTimestamp === candle.timestamp) return snapshot();
+  const advance = (candle: Candle): void => {
+    if (state.lastTimestamp === candle.timestamp) return;
     state.lastTimestamp = candle.timestamp;
     state.pattern = null;
 
@@ -1086,9 +1089,9 @@ export const createHeadAndShouldersEngine = ({
 
     if (pendingPattern) {
       state.pattern = pendingPattern;
-      return snapshot();
+      return;
     }
-    if (state.pending) return snapshot();
+    if (state.pending) return;
 
     const breakout =
       buildBreakoutPattern({
@@ -1107,12 +1110,12 @@ export const createHeadAndShouldersEngine = ({
         direction: "LONG",
         options,
       });
-    if (!breakout) return snapshot();
+    if (!breakout) return;
 
     if (options.entryMode === "breakout") {
       rememberConsumed(state, breakout.setupId);
       state.pattern = breakout;
-      return snapshot();
+      return;
     }
 
     state.pending = {
@@ -1123,10 +1126,18 @@ export const createHeadAndShouldersEngine = ({
       breakoutIndex: currentIndex,
       pattern: breakout,
     };
-    return snapshot();
   };
 
-  for (const candle of initialCandles) apply(candle);
+  const next = (candle: Candle): HeadAndShouldersRuntimeState => {
+    advance(candle);
+    return snapshot();
+  };
+  const nextPattern = (candle: Candle): HeadAndShouldersPattern | null => {
+    advance(candle);
+    return clonePattern(state.pattern);
+  };
 
-  return { next: apply, getState: snapshot };
+  for (const candle of initialCandles) next(candle);
+
+  return { next, nextPattern, getState: snapshot };
 };

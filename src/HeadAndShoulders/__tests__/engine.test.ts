@@ -1,5 +1,11 @@
 /** @jest-environment node */
 
+import { createRequire } from "node:module";
+import {
+  createHeadAndShouldersRustDetector,
+  packHeadAndShouldersCandles,
+  type HeadAndShouldersNativeAddon,
+} from "../rust";
 import { config as DEFAULT_CONFIG } from "../config";
 import {
   buildHeadAndShouldersSignalContext,
@@ -584,4 +590,60 @@ describe("HeadAndShoulders engine", () => {
     });
     expect(restored.next(confirmation as any)).toEqual(continuousState);
   });
+});
+
+const addonFile = process.env.HEAD_AND_SHOULDERS_NATIVE_ADDON;
+const describeNative = addonFile ? describe : describe.skip;
+
+describeNative("HeadAndShoulders Rust detector", () => {
+  const fixtureCases = [
+    {
+      label: "classic breakout",
+      config: makeConfig(),
+      candles: makeClassicCandles(),
+    },
+    {
+      label: "inverse breakout",
+      config: makeConfig(),
+      candles: makeInverseCandles(),
+    },
+    ...(["close_acceptance", "retest"] as const).map((mode) => ({
+      label: mode,
+      config: makeConfig({ HEADSHOULDERS_ENTRY_MODE: mode }),
+      candles: [...makeClassicCandles(), makeCandle(12, 94, 98, 91, 93)],
+    })),
+    ...(["SHORT", "LONG"] as const).map((direction) => ({
+      label: `textbook ${direction}`,
+      config: makeTextbookConfig(),
+      candles: makeTextbookCandles({ direction }),
+    })),
+  ];
+
+  it.each(fixtureCases)(
+    "matches $label after a warm restart and repeated timestamp",
+    ({ config, candles }) => {
+      if (!addonFile) throw new Error("Native detector addon is required");
+      const addon: HeadAndShouldersNativeAddon =
+        createRequire(__filename)(addonFile);
+      const history = candles.slice(0, -1);
+      const next = candles[candles.length - 1];
+      const expected = createHeadAndShouldersEngine({
+        config,
+        initialCandles: history,
+      });
+      const native = createHeadAndShouldersRustDetector(addon, config);
+      native.scan(packHeadAndShouldersCandles(history));
+      expect(JSON.parse(native.snapshot())).toStrictEqual(expected.getState());
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const { timestamp, open, high, low, close, volume } = next;
+        const pattern = native.next(timestamp, open, high, low, close, volume);
+        expect(pattern ? JSON.parse(pattern) : null).toStrictEqual(
+          expected.next(next).pattern,
+        );
+        expect(JSON.parse(native.snapshot())).toStrictEqual(
+          expected.getState(),
+        );
+      }
+    },
+  );
 });

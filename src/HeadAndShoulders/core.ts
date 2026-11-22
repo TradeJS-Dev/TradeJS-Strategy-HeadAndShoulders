@@ -1,5 +1,6 @@
 import { round } from "@tradejs/core/math";
 import type {
+  Candle,
   CreateStrategyCore,
   IndicatorsHistorySnapshot,
   Position,
@@ -8,6 +9,7 @@ import { HeadAndShouldersConfig } from "./config";
 import {
   buildHeadAndShouldersSignalContext,
   createHeadAndShouldersEngine,
+  type HeadAndShouldersRuntimeState,
 } from "./engine";
 import { buildHeadAndShouldersFigures } from "./figures";
 import { getHeadAndShouldersCoreFilterSkipCode } from "./filters";
@@ -69,18 +71,35 @@ const buildHeadAndShouldersStateKey = (config: HeadAndShouldersConfig) =>
     retestToleranceAtr: config.HEADSHOULDERS_RETEST_TOLERANCE_ATR,
   });
 
-export const createHeadAndShouldersCore: CreateStrategyCore<
+type DetectorFactory = (
+  params: Parameters<typeof createHeadAndShouldersEngine>[0],
+) => {
+  next: (candle: Candle) => Pick<HeadAndShouldersRuntimeState, "pattern">;
+  getState: () => HeadAndShouldersRuntimeState;
+};
+
+type Core = CreateStrategyCore<
   HeadAndShouldersConfig,
   IndicatorsHistorySnapshot | undefined
-> = async ({ config, data: initialData, strategyApi, indicatorsState }) => {
+>;
+
+export const createHeadAndShouldersCore = async (
+  {
+    config,
+    data: initialData,
+    strategyApi,
+    indicatorsState,
+  }: Parameters<Core>[0],
+  createDetector: DetectorFactory = createHeadAndShouldersEngine,
+): Promise<Awaited<ReturnType<Core>>> => {
   const detectorState = strategyApi.createStateController<
-    { engine: ReturnType<typeof createHeadAndShouldersEngine> },
-    ReturnType<ReturnType<typeof createHeadAndShouldersEngine>["next"]>,
-    ReturnType<ReturnType<typeof createHeadAndShouldersEngine>["getState"]>
+    { engine: ReturnType<DetectorFactory> },
+    ReturnType<ReturnType<DetectorFactory>["next"]>,
+    HeadAndShouldersRuntimeState
   >(
     "HeadAndShoulders",
     () => ({
-      engine: createHeadAndShouldersEngine({
+      engine: createDetector({
         config,
         initialCandles: initialData,
       }),
@@ -93,11 +112,7 @@ export const createHeadAndShouldersCore: CreateStrategyCore<
   const lastTradeController = strategyApi.createLastTradeController({
     enabled: true,
   });
-  const nextDetectorState = (
-    candle: Parameters<
-      ReturnType<typeof createHeadAndShouldersEngine>["next"]
-    >[0],
-  ) =>
+  const nextDetectorState = (candle: Candle) =>
     detectorState.oncePerTimestamp(candle.timestamp, (state) =>
       state.engine.next(candle),
     );
@@ -213,3 +228,8 @@ export const createHeadAndShouldersCore: CreateStrategyCore<
     });
   };
 };
+
+export const createHeadAndShouldersCoreWithDetector =
+  (createDetector: DetectorFactory): Core =>
+  (params) =>
+    createHeadAndShouldersCore(params, createDetector);
