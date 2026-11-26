@@ -1,6 +1,6 @@
 {
   "name": "@tradejs/strategy-head-and-shoulders",
-  "version": "3.0.9",
+  "version": "3.0.10",
   "description": "HeadAndShoulders looks for three peaks with a higher peak in the middle.",
   "type": "module",
   "packageManager": "yarn@4.13.0",
