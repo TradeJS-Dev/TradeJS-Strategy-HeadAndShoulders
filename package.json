@@ -1,7 +1,7 @@
 {
   "name": "@tradejs/strategy-head-and-shoulders",
   "version": "3.0.9",
-  "description": "Head-and-shoulders and inverse-pattern strategy with neckline confirmation, retests, and pattern-height risk targets for TradeJS.",
+  "description": "HeadAndShoulders looks for three peaks with a higher peak in the middle.",
   "type": "module",
   "packageManager": "yarn@4.13.0",
   "engines": {

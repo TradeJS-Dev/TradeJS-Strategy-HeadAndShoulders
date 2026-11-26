@@ -1,6 +1,10 @@
 # @tradejs/strategy-head-and-shoulders
 
-TradeJS strategy plugin providing `HeadAndShoulders`.
+HeadAndShoulders looks for three peaks with a higher peak in the middle. It
+looks for a short entry when price breaks the line joining the two lows
+between those peaks. Long entries can be enabled for the inverse pattern.
+
+[See examples and configuration in the TradeJS Marketplace](https://tradejs.dev/marketplace/head-and-shoulders).
 
 ## Strategy overview
 
