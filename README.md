@@ -31,6 +31,12 @@ This bearish example identifies the two shoulders, prominent head, fitted neckli
 The illustration is schematic, not market data. Exact thresholds, confirmation
 rules, and risk parameters come from the active TradeJS strategy config.
 
+## Optional entry filter
+
+Set `HEADSHOULDERS_FILTER_RANGE_EDGE` to `true` to apply the filter after the existing entry gate. The default is `false`. Use the high and low of the 96 closed M15 candles preceding the signal. Skip longs above 90% of that range and shorts below 10%. The decision candle sets the entry location and stays outside the measured range. The boundary itself remains eligible.
+
+When enabled, the filter requires a TradeJS host that provides contiguous `previousCandles` to the entry hook. Missing history, a different interval or an older host blocks new entries. Exits remain available. The packaged launch report covers a retrospective comparison and its uncertainty.
+
 ## Install
 
 ```bash

@@ -1,0 +1,24 @@
+{
+  "schema": "tradejs-launch-report/v1",
+  "strategy": "HeadAndShoulders",
+  "candidate": "HeadAndShoulders excluding entries beyond the directional 90% boundary of the previous day",
+  "sourceSha256": "5728fcd533bb5065b1646db9557c685d4343ea652bcb2099d888c5583dfe014b",
+  "metrics": {
+    "trades": 250,
+    "pnl": 600.6646489773974,
+    "maxDrawdown": 59.030770904765404,
+    "maxLossStreak": 4,
+    "profitFactor": 1.7452471418560074,
+    "winRatePercent": 67.2,
+    "maxDrawdownDurationDays": 75.88541666666667
+  },
+  "researchRiskUsdt": 10,
+  "period": {
+    "start": 1703030400000,
+    "end": 1797638400000
+  },
+  "chart": {
+    "caption": "Retrospective three-year comparison after costs at 10 USDT risk. The chart uses closed trades. The advantage is statistically inconclusive.",
+    "sha256": "8c4c110dcd64fdc40f1868157c2f3cea036d64d5f8e96c259c20d492cd787f08"
+  }
+}
